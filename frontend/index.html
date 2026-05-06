@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Helper - 项目学习助手</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00d4ff;
+            --secondary: #7b2ff7;
+            --bg-dark: #0a0e27;
+            --bg-card: rgba(16, 20, 48, 0.8);
+            --text-primary: #e0e6ed;
+            --text-secondary: #8b92b4;
+            --border: rgba(0, 212, 255, 0.2);
+            --gradient-1: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+            --gradient-2: linear-gradient(135deg, #7b2ff7 0%, #00d4ff 100%);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 动态背景 */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(123, 47, 247, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(0, 212, 255, 0.03) 0%, transparent 70%);
+            animation: bgMove 20s ease-in-out infinite;
+        }
+
+        @keyframes bgMove {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(30px, -30px) rotate(1deg); }
+            66% { transform: translate(-20px, 20px) rotate(-1deg); }
+        }
+
+        /* 网格背景 */
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background-image:
+                linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        /* 头部 */
+        .header {
+            text-align: center;
+            padding: 60px 20px 40px;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 16px;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* 输入区域 */
+        .input-section {
+            max-width: 700px;
+            margin: 0 auto 40px;
+            padding: 0 20px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            gap: 12px;
+            background: var(--bg-card);
+            padding: 8px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+        }
+
+        .repo-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 16px 20px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .repo-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .analyze-btn {
+            padding: 16px 32px;
+            background: var(--gradient-1);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.3);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 进度条 */
+        .progress-container {
+            max-width: 700px;
+            margin: 0 auto 40px;
+            padding: 0 20px;
+        }
+
+        .progress-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        .progress-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-1);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 100px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100px); }
+            100% { transform: translateX(100px); }
+        }
+
+        .progress-message {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* 结果区域 */
+        .results-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px 60px;
+        }
+
+        .result-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--primary);
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background: var(--gradient-1);
+            border-color: transparent;
+            color: white;
+        }
+
+        .result-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            backdrop-filter: blur(10px);
+            min-height: 400px;
+        }
+
+        .result-content h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .result-content h3 {
+            color: var(--text-primary);
+            margin: 24px 0 12px;
+            font-size: 1.2rem;
+        }
+
+        .result-content p {
+            line-height: 1.8;
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+        }
+
+        .result-content ul, .result-content ol {
+            margin: 12px 0 12px 24px;
+            color: var(--text-secondary);
+        }
+
+        .result-content li {
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+
+        .result-content code {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9em;
+            color: var(--primary);
+        }
+
+        .result-content pre {
+            background: #1a1f3a;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 16px 0;
+        }
+
+        .result-content pre code {
+            background: transparent;
+            padding: 0;
+            color: var(--text-primary);
+        }
+
+        /* 聊天区域 */
+        .chat-section {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .chat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chat-header h3 {
+            color: var(--primary);
+        }
+
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .message {
+            margin-bottom: 16px;
+            max-width: 85%;
+        }
+
+        .message.user {
+            margin-left: auto;
+        }
+
+        .message-bubble {
+            padding: 14px 18px;
+            border-radius: 16px;
+            line-height: 1.6;
+        }
+
+        .message.user .message-bubble {
+            background: var(--gradient-1);
+            color: white;
+        }
+
+        .message.assistant .message-bubble {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+        }
+
+        .chat-input-area {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            outline: none;
+            font-size: 0.95rem;
+        }
+
+        .chat-input:focus {
+            border-color: var(--primary);
+        }
+
+        .send-btn {
+            padding: 12px 24px;
+            background: var(--gradient-1);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 项目列表 */
+        .projects-section {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .project-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .project-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.1);
+        }
+
+        .project-card h4 {
+            color: var(--primary);
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .project-card p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+            word-break: break-all;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-badge.completed {
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--primary);
+        }
+
+        .status-badge.analyzing {
+            background: rgba(123, 47, 247, 0.15);
+            color: #a78bfa;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        /* 滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.2rem;
+            }
+
+            .input-wrapper {
+                flex-direction: column;
+            }
+
+            .analyze-btn {
+                width: 100%;
+            }
+
+            .result-tabs {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="bg-animation"></div>
+        <div class="grid-overlay"></div>
+
+        <header class="header">
+            <h1>Project Helper</h1>
+            <p>输入 GitHub 仓库地址，AI 帮你快速读懂任何开源项目源码，傻子也能懂</p>
+        </header>
+
+        <section class="input-section">
+            <div class="input-wrapper">
+                <input
+                    type="text"
+                    class="repo-input"
+                    v-model="repoUrl"
+                    placeholder="https://github.com/username/repo"
+                    @keyup.enter="analyzeRepo"
+                >
+                <button
+                    class="analyze-btn"
+                    @click="analyzeRepo"
+                    :disabled="isAnalyzing"
+                >
+                    {{ isAnalyzing ? '分析中...' : '开始分析' }}
+                </button>
+            </div>
+        </section>
+
+        <section class="progress-container" v-if="isAnalyzing && progress">
+            <div class="progress-card">
+                <div class="progress-header">
+                    <div class="spinner"></div>
+                    <span>正在分析 {{ currentRepoName }}</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
+                </div>
+                <div class="progress-message">{{ progress.message }}</div>
+            </div>
+        </section>
+
+        <section class="results-container" v-if="currentProject && currentProject.status === 'completed'">
+            <div class="result-tabs">
+                <button
+                    v-for="tab in tabs"
+                    :key="tab.key"
+                    class="tab-btn"
+                    :class="{ active: activeTab === tab.key }"
+                    @click="activeTab = tab.key"
+                >
+                    {{ tab.label }}
+                </button>
+            </div>
+            <div class="result-content" v-html="renderedContent"></div>
+        </section>
+
+        <section class="chat-section" v-if="currentProject && currentProject.status === 'completed'">
+            <div class="chat-card">
+                <div class="chat-header">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <h3>源码问答</h3>
+                </div>
+                <div class="chat-messages" ref="chatMessages">
+                    <div
+                        v-for="(msg, index) in chatMessages"
+                        :key="index"
+                        class="message"
+                        :class="msg.role"
+                    >
+                        <div class="message-bubble" v-html="renderMarkdown(msg.content)"></div>
+                    </div>
+                    <div v-if="isStreaming" class="message assistant">
+                        <div class="message-bubble" v-html="renderMarkdown(streamingContent)"></div>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input
+                        type="text"
+                        class="chat-input"
+                        v-model="chatInput"
+                        placeholder="询问关于这个项目的任何问题..."
+                        @keyup.enter="sendMessage"
+                    >
+                    <button
+                        class="send-btn"
+                        @click="sendMessage"
+                        :disabled="isStreaming || !chatInput.trim()"
+                    >
+                        发送
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="projects-section">
+            <h2 style="color: var(--primary); margin-bottom: 8px;">分析历史</h2>
+            <p style="color: var(--text-secondary);">已分析过的项目会自动缓存</p>
+            <div class="projects-grid">
+                <div
+                    v-for="project in projects"
+                    :key="project.id"
+                    class="project-card"
+                    @click="loadProject(project.id)"
+                >
+                    <h4>{{ project.repo_name }}</h4>
+                    <p>{{ project.repo_url }}</p>
+                    <span class="status-badge" :class="project.status">
+                        {{ project.status === 'completed' ? '已完成' : '分析中' }}
+                    </span>
+                </div>
+            </div>
+            <div v-if="projects.length === 0" class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                </svg>
+                <p>还没有分析过任何项目</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
+
+        const API_BASE = 'http://localhost:8000/api';
+
+        createApp({
+            setup() {
+                const repoUrl = ref('');
+                const isAnalyzing = ref(false);
+                const currentRepoName = ref('');
+                const currentProject = ref(null);
+                const progress = ref(null);
+                const activeTab = ref('overview');
+                const chatInput = ref('');
+                const chatMessages = ref([]);
+                const isStreaming = ref(false);
+                const streamingContent = ref('');
+                const projects = ref([]);
+                const chatMessagesRef = ref(null);
+
+                const tabs = [
+                    { key: 'overview', label: '项目概述' },
+                    { key: 'tech_stack', label: '技术栈' },
+                    { key: 'directory_structure', label: '目录结构' },
+                    { key: 'core_modules', label: '核心模块' },
+                    { key: 'data_flow', label: '数据流' },
+                    { key: 'design_patterns', label: '设计模式' },
+                    { key: 'reading_guide', label: '阅读建议' },
+                ];
+
+                const progressPercent = computed(() => {
+                    if (!progress.value) return 0;
+                    const stages = ['cloning', 'detecting', 'scanning', 'reading', 'analyzing', 'saving', 'completed'];
+                    const index = stages.indexOf(progress.value.status);
+                    return index >= 0 ? ((index + 1) / stages.length) * 100 : 0;
+                });
+
+                const renderedContent = computed(() => {
+                    if (!currentProject.value) return '';
+                    const content = currentProject.value[activeTab.value] || '暂无内容';
+                    return renderMarkdown(content);
+                });
+
+                function renderMarkdown(text) {
+                    if (!text) return '';
+                    const html = marked.parse(text);
+                    nextTick(() => {
+                        document.querySelectorAll('pre code').forEach((block) => {
+                            hljs.highlightElement(block);
+                        });
+                    });
+                    return html;
+                }
+
+                async function analyzeRepo() {
+                    if (!repoUrl.value.trim()) return;
+
+                    isAnalyzing.value = true;
+                    currentRepoName.value = repoUrl.value.split('/').pop().replace('.git', '');
+
+                    try {
+                        const response = await fetch(`${API_BASE}/analyze`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ repo_url: repoUrl.value }),
+                        });
+                        const data = await response.json();
+
+                        if (data.cached) {
+                            await loadProject(data.id);
+                            isAnalyzing.value = false;
+                        } else {
+                            currentProject.value = data;
+                            pollProgress(data.id);
+                        }
+                    } catch (error) {
+                        console.error('分析失败:', error);
+                        isAnalyzing.value = false;
+                    }
+                }
+
+                async function pollProgress(projectId) {
+                    const interval = setInterval(async () => {
+                        try {
+                            const response = await fetch(`${API_BASE}/analysis/${projectId}/progress`);
+                            const data = await response.json();
+                            progress.value = data;
+
+                            if (data.status === 'completed') {
+                                clearInterval(interval);
+                                isAnalyzing.value = false;
+                                await loadProject(projectId);
+                                loadProjects();
+                            } else if (data.status === 'error') {
+                                clearInterval(interval);
+                                isAnalyzing.value = false;
+                            }
+                        } catch (error) {
+                            console.error('获取进度失败:', error);
+                        }
+                    }, 1000);
+                }
+
+                async function loadProject(projectId) {
+                    try {
+                        const response = await fetch(`${API_BASE}/projects/${projectId}`);
+                        const data = await response.json();
+                        currentProject.value = data;
+                        activeTab.value = 'overview';
+                        chatMessages.value = [];
+                        await loadChatHistory(projectId);
+                    } catch (error) {
+                        console.error('加载项目失败:', error);
+                    }
+                }
+
+                async function loadChatHistory(projectId) {
+                    try {
+                        const response = await fetch(`${API_BASE}/analysis/${projectId}/chat/history`);
+                        const data = await response.json();
+                        chatMessages.value = data.history.map(h => ({
+                            role: h.role,
+                            content: h.content,
+                        }));
+                    } catch (error) {
+                        console.error('加载聊天历史失败:', error);
+                    }
+                }
+
+                async function sendMessage() {
+                    if (!chatInput.value.trim() || !currentProject.value) return;
+
+                    const message = chatInput.value.trim();
+                    chatMessages.value.push({ role: 'user', content: message });
+                    chatInput.value = '';
+                    isStreaming.value = true;
+                    streamingContent.value = '';
+
+                    try {
+                        const response = await fetch(`${API_BASE}/analysis/${currentProject.value.id}/chat`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                project_id: currentProject.value.id,
+                                message: message,
+                            }),
+                        });
+
+                        const reader = response.body.getReader();
+                        const decoder = new TextDecoder();
+
+                        while (true) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+
+                            const chunk = decoder.decode(value);
+                            const lines = chunk.split('\n\n');
+
+                            for (const line of lines) {
+                                if (line.startsWith('data: ')) {
+                                    const data = line.slice(6);
+                                    if (data === '[DONE]') {
+                                        isStreaming.value = false;
+                                        chatMessages.value.push({
+                                            role: 'assistant',
+                                            content: streamingContent.value,
+                                        });
+                                        streamingContent.value = '';
+                                    } else {
+                                        streamingContent.value += data;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        console.error('发送消息失败:', error);
+                        isStreaming.value = false;
+                    }
+                }
+
+                async function loadProjects() {
+                    try {
+                        const response = await fetch(`${API_BASE}/projects`);
+                        const data = await response.json();
+                        projects.value = data.projects;
+                    } catch (error) {
+                        console.error('加载项目列表失败:', error);
+                    }
+                }
+
+                watch(chatMessages, () => {
+                    nextTick(() => {
+                        if (chatMessagesRef.value) {
+                            chatMessagesRef.value.scrollTop = chatMessagesRef.value.scrollHeight;
+                        }
+                    });
+                });
+
+                onMounted(() => {
+                    loadProjects();
+                });
+
+                return {
+                    repoUrl,
+                    isAnalyzing,
+                    currentRepoName,
+                    currentProject,
+                    progress,
+                    progressPercent,
+                    activeTab,
+                    tabs,
+                    chatInput,
+                    chatMessages,
+                    isStreaming,
+                    streamingContent,
+                    projects,
+                    chatMessagesRef,
+                    renderedContent,
+                    analyzeRepo,
+                    loadProject,
+                    sendMessage,
+                    renderMarkdown,
+                };
+            },
+        }).mount('#app');
+    </script>
+</body>
+</html>
